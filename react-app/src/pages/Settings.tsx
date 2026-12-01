@@ -318,7 +318,7 @@ function OneOffTab() {
 /* ------------------------------------------------------------------ general */
 
 function GeneralTab(c: Ctx) {
-  const { plan, refresh, replaceAll } = usePlan();
+  const { plan, refresh, replaceAll, repository } = usePlan();
   const toast = useToast();
   const R = rules(), S = store();
   const [url, setUrl] = useState(plan.settings?.teams_webhook_url || "");
@@ -357,9 +357,10 @@ function GeneralTab(c: Ctx) {
       <dl className="facts">
         <dt>Last saved</dt><dd>{String(plan.saved_at || "").replace("T", " ")}{plan.saved_by ? ` by ${plan.saved_by}` : ""}</dd>
         <dt>Revision</dt><dd>{plan.revision}</dd>
-        <dt>Contents</dt><dd>{plan.tools.length} tools, {plan.users.length} users, {plan.tasks.length} cleanings, {plan.history.length} history entries</dd>
+        <dt>Contents</dt><dd>{(plan.tools as Any[]).filter((t) => !R.isPm(t)).length} cleaning tools, {plan.users.length} users, {plan.tasks.length} cleanings, {plan.history.length} history entries
+          {!shown.pm || !shown.magazines ? <span className="muted"> (kept but hidden: {[!shown.pm ? `${(plan.tools as Any[]).filter((t) => R.isPm(t)).length} PM tools` : "", !shown.magazines ? `${(plan.magazines || []).length} magazines` : ""].filter(Boolean).join(", ")})</span> : null}</dd>
       </dl>
-      <p className="muted">SharePoint keeps a version history of the data. Download a copy here for your own backup, or to move the plan.</p>
+      <p className="muted">{repository.versions ? "The last 10 saves are kept (Earlier versions, below). " : ""}Download a copy here for your own backup, or to move the plan.</p>
       <div className="actions">
         <button type="button" className="btn ghost" onClick={() => download(`hirata_data_${R.today()}.json`, JSON.stringify(S.current(), null, 1), "application/json")}>Download the plan (JSON)</button>
         <label className="btn ghost">Load a plan file (replaces everything)…<input type="file" accept=".json,application/json" hidden onChange={(e) => {

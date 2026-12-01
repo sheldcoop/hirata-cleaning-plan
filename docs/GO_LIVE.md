@@ -103,7 +103,7 @@ pac code push
 | Data folder on the share, opened in Edge | SharePoint, opened in Power Apps |
 | Operators choose their name | The signed-in Microsoft account is used |
 | Admin login with name + PIN | Admins are users with role Admin (matched by email); no PIN |
-| Backup copy `hirata_data.prev.json` | SharePoint version history; Download the plan in Settings → General |
+| Backup copy `hirata_data.prev.json` | JSON mode: last 10 saves, restorable in Settings → General; and Download the plan (JSON) |
 | Teams reminder | Same, but company network rules inside Power Apps may block it: check with "Send test message" |
 
 All schedule and status rules (R1–R18) are unchanged: the React app runs the same `rules.js` and

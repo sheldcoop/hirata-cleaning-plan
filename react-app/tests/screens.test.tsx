@@ -49,3 +49,30 @@ describe("hidden sections", () => {
     expect(store().current().tools.length).toBeGreaterThan(12);
   });
 });
+
+describe("hidden sections stay out of the exports", () => {
+  it("History CSV and the Excel workbook leave out PM and Magazines while they are hidden", async () => {
+    attachRepository(new SharePointListsRepository(new MemoryListClient()));
+    const d = await store().createPlan(null);
+    const admin = d.users.find((u: { role: string }) => u.role === "admin");
+    store().resumeAdmin(admin.id);
+    const R = (window as any).HCP.rules;
+    const pmTool = d.tools.find((t: any) => R.isPm(t));
+    const pmTask = store().current().tasks.find((t: any) => t.tool_id === pmTool.id && t.status === "open");
+    const op = d.users.find((u: any) => u.role === "operator");
+    await store().complete(pmTask.id, op.id, "pm done");
+    const all = store().historyCsv({});
+    expect(all).toContain(",PM,");
+    expect(store().historyCsv({ hide_types: ["PM", "Magazine"] })).not.toContain(",PM,");
+    const X = (window as any).HCP.xlsx, build = X.build;
+    let names: string[] = [];
+    X.build = (sheets: Array<{ name: string }>) => { names = sheets.map((s) => s.name); return build(sheets); };
+    try {
+      store().workbook(R.today(), R.today(), { pm: true, magazines: true });
+      expect(names).not.toContain("PMs"); expect(names).not.toContain("Magazines"); expect(names).not.toContain("Magazine checks");
+      expect(names).toContain("Cleanings");
+      store().workbook(R.today(), R.today());
+      expect(names).toContain("PMs"); expect(names).toContain("Magazines");
+    } finally { X.build = build; }
+  });
+});

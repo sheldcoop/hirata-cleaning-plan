@@ -16,7 +16,8 @@ export function HistoryPage() {
   const set = (patch: Partial<typeof EMPTY>) => setF((o) => ({ ...o, ...patch }));
   const shown = sections(plan);
   const typeShown = (t?: string) => (t !== "PM" || shown.pm) && (t !== "Magazine" || shown.magazines);
-  const rows: Any[] = (S.history(f) as Any[]).filter((r) => typeShown(r.type));
+  const hideTypes = [...(shown.pm ? [] : ["PM"]), ...(shown.magazines ? [] : ["Magazine"])];
+  const rows: Any[] = S.history({ ...f, hide_types: hideTypes });
   const tools = (plan.tools as Any[]).filter((t) => shown.pm || !R.isPm(t)).filter((t) => f.type !== "Magazine" && (!f.type || (f.type === "PM") === R.isPm(t)))
     .slice().sort((a, b) => a.name.localeCompare(b.name) || (R.isPm(a) ? 1 : -1));
   return <>
@@ -30,7 +31,7 @@ export function HistoryPage() {
       <Field label="From"><input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></Field>
       <Field label="To"><input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></Field>
       <div className="filter-actions"><button type="button" className="btn ghost" onClick={() => setF(EMPTY)}>Clear</button>
-        <button type="button" className="btn" disabled={!rows.length} onClick={() => download(`hirata-history-${R.today()}.csv`, S.historyCsv(f))}><Icon name="download" size={15} /> Export CSV</button></div>
+        <button type="button" className="btn" disabled={!rows.length} onClick={() => download(`hirata-history-${R.today()}.csv`, S.historyCsv({ ...f, hide_types: hideTypes }))}><Icon name="download" size={15} /> Export CSV</button></div>
     </div>
     <p className="muted">One row per action. For one row per cleaning (planned, done, days late, who) and the Excel workbook, see <a href="#analytics">Analytics</a>.</p>
     <p className="muted">{rows.length} entries{rows.length > PAGE ? ` (showing the newest ${PAGE}; Export CSV has all)` : ""}</p>

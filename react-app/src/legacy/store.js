@@ -2,7 +2,9 @@
  * COPY of the legacy js/store.js (all rules R1-R18), used by the React app.
  * Changes, all marked "REACT:":
  *  - users carry an optional `email` (matches the Microsoft sign-in);
- *  - an Admin needs no PIN (sign-in comes from Power Apps), and createPlan works without one.
+ *  - an Admin needs no PIN (sign-in comes from Power Apps), and createPlan works without one;
+ *  - settings carry show_pm / show_magazines, and history() / workbook() can leave out the
+ *    sections that are hidden for now (PM plan, Magazines).
  * Everything else stays identical to js/store.js. File access goes through the adapter that
  * React plugs in with setAdapter() (SharePoint instead of a shared folder).
  */
@@ -1020,7 +1022,8 @@ window.HCP.store = (function () {
       var day = h.at.slice(0, 10);
       var type = h.magazine_id ? 'Magazine' : typeOf(find(d.tools, h.tool_id));
       return (!f.toolId || h.tool_id === f.toolId) && (!f.action || h.action === f.action) &&
-        (!f.from || day >= f.from) && (!f.to || day <= f.to) && (!f.type || type === f.type);
+        (!f.from || day >= f.from) && (!f.to || day <= f.to) && (!f.type || type === f.type) &&
+        (!f.hide_types || f.hide_types.indexOf(type) === -1);   // REACT: sections hidden for now (PM, Magazine)
     }).map(function (h) {
       var tool = find(d.tools, h.tool_id), u = find(d.users, h.user_id);
       var mag = h.magazine_id ? find(d.magazines || [], h.magazine_id) : null;
@@ -1090,13 +1093,15 @@ window.HCP.store = (function () {
   }
 
   /** Excel workbook for a period: Summary, Cleanings, Postpone reasons, History, Tools. -> Uint8Array */
-  function workbook(from, to) {
+  function workbook(from, to, hide) {   // REACT: hide = {pm, magazines}: leave out sections hidden for now
     var A = window.HCP.analytics, X = window.HCP.xlsx;
+    hide = hide || {};
+    var hideTypes = [].concat(hide.pm ? ['PM'] : [], hide.magazines ? ['Magazine'] : []);
     var st = A.stats(data, from, to, R.today());
     var pmRows = A.reportRows(data, from, to, R.today(), 'pm');
     var col = function (h, w, t) { return { header: h, width: w, type: t || 'text' }; };
-    var hist = history({ from: from, to: to }).slice().reverse();
-    return X.build([
+    var hist = history({ from: from, to: to, hide_types: hideTypes }).slice().reverse();
+    var sheets = [
       { name: 'Summary', columns: [col('Tool', 10), col('Cleanings', 11, 'number'), col('Done', 8, 'number'), col('On time', 9, 'number'),
           col('On time %', 11, 'number'), col('Avg days late', 13, 'number'), col('Times postponed', 15, 'number'), col('Overdue now', 12, 'number')],
         rows: st.byTool.map(function (t) { return [t.tool, t.total, t.done, t.onTime, t.onTimePct, t.avgLate, t.postponed, t.overdue]; })
@@ -1124,11 +1129,14 @@ window.HCP.store = (function () {
             e.kind === 'check' ? (e.repair_needed ? 'Yes' : 'No') : '', e.kind === 'check' ? (e.cleaned ? 'Yes' : '') : '', e.comment || ''];
         }) },
       { name: 'Tools', columns: [col('Type', 10), col('Tool', 12), col('Schedule', 28), col('Start date', 12, 'date'), col('Tool owner', 24), col('MNT owner', 24), col('Status', 12)],
-        rows: data.tools.slice().sort(function (a, b) { return typeOf(a).localeCompare(typeOf(b)) || a.name.localeCompare(b.name); }).map(function (t) {
+        rows: data.tools.filter(function (t) { return !(hide.pm && typeOf(t) === 'PM'); }).sort(function (a, b) { return typeOf(a).localeCompare(typeOf(b)) || a.name.localeCompare(b.name); }).map(function (t) {
           return [typeOf(t), t.name, R.describeAny(t), t.start_date || null, t.tool_owner, t.mnt_owner,
             t.archived ? 'Archived' : t.status === 'down' ? 'Down' : t.status === 'planned' ? 'Not installed' : 'Active'];
         }) }
-    ]);
+    ];
+    return X.build(sheets.filter(function (sh) {   // REACT: hidden sections
+      return !(hide.pm && sh.name === 'PMs') && !(hide.magazines && (sh.name === 'Magazines' || sh.name === 'Magazine checks'));
+    }));
   }
 
   /** Task details for the action panel. */

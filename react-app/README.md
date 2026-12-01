@@ -7,13 +7,13 @@ Going live: **`../docs/GO_LIVE.md`**.
 
 | Part | Where | Notes |
 |---|---|---|
-| Screens | `src/pages/` | Cleaning board, PM plan, Magazines, History, Analytics, Settings (same layout and stylesheet as the shared-drive version) |
+| Screens | `src/pages/` | Cleaning board, History, Analytics, Settings; PM plan and Magazines are built but hidden until an Admin switches them on (Settings > General > Sections, `sections()` in `App.tsx`). Same layout and stylesheet as the shared-drive version |
 | App shell | `src/App.tsx` | tabs, theme, first run, refresh every minute and on focus (R18), daily Teams message |
-| Rules | `src/legacy/` | **copies** of `js/config.js`, `rules.js`, `store.js`, `analytics.js`, `xlsx.js`, `icons.js`. `store.js` has three small edits marked `REACT:` (user email, no Admin PIN) |
+| Rules | `src/legacy/` | **copies** of the shared-drive app's `config.js`, `rules.js`, `store.js`, `analytics.js`, `xlsx.js`, `icons.js`. `store.js` has small edits marked `REACT:` (user email, no Admin PIN, section switches, exports without hidden sections) |
 | File adapter | `src/store/hcp.ts` | the legacy store reads/writes "hirata_data.json"; here that goes to the repository |
-| Storage | `src/repositories/` | `sharepoint` (8 lists), `sharepoint-json` (one JSON document), `local` (browser) |
+| Storage | `src/repositories/` | `sharepoint` (8 lists), `sharepoint-json` (one JSON document, last 10 saves kept), `local` (browser), `dataverse` (placeholder) |
 | Sign-in | `src/identity/current-user.ts` | Microsoft account from Power Apps; Admins = users with role Admin, matched by email |
-| Styles | `src/styles/hirata.css` | copy of `css/app.css` (Light and Dark themes) |
+| Styles | `src/styles/hirata.css` | copy of the shared-drive app's `css/app.css` (Light and Dark themes) |
 
 ## Scripts
 

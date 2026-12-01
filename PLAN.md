@@ -2,6 +2,13 @@
 
 **Owner:** Prince Khurana (Admin)
 **Status:** Version 1 built (all phases 0–8). Awaiting the owner's test on the real share.
+> **Power Apps version (branch `power-apps-migration`, folder `react-app/`).** The owner asked for the
+> app to run as a Power Apps code app with SharePoint. This changes the *platform* decisions in section 3
+> (no shared drive, no Edge folder access, Microsoft sign-in instead of picking a name, no Admin PIN).
+> All business rules R1–R18 stay exactly as written: the React app runs copies of `js/rules.js` and
+> `js/store.js`. See `GO_LIVE.md` and `react-app/README.md`. The shared-drive version stays unchanged
+> until the Power Apps version is live.
+
 **Read this first.** This document is the single source of truth. Anyone (human or AI agent) building this app must follow it. If something is unclear or missing, **ask the owner. Do not guess.**
 
 ---

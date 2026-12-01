@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "appId": null,
+  "appDisplayName": "Hirata Cleaning Plan",
+  "region": "prod",
+  "appType": "CodeApp",
+  "environmentId": "",
+  "description": "Weekly cleaning, PM and magazine plan for the Hirata loader tools",
+  "buildPath": "./dist-webpack",
+  "buildEntryPoint": "index.html",
+  "localAppUrl": "http://localhost:5174",
+  "logoPath": "Default",
+  "connectionReferences": {},
+  "databaseReferences": {}
+}

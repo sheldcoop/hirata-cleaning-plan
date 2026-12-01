@@ -1,0 +1,32 @@
+# Hirata Cleaning Plan - Power Apps code app
+
+React + TypeScript version of the Hirata Cleaning Plan, built as a Power Apps code app.
+Going live: **`../GO_LIVE.md`**.
+
+## How it is put together
+
+| Part | Where | Notes |
+|---|---|---|
+| Screens | `src/pages/` | Cleaning board, PM plan, Magazines, History, Analytics, Settings (same layout and stylesheet as the shared-drive version) |
+| App shell | `src/App.tsx` | tabs, theme, first run, refresh every minute and on focus (R18), daily Teams message |
+| Rules | `src/legacy/` | **copies** of `js/config.js`, `rules.js`, `store.js`, `analytics.js`, `xlsx.js`, `icons.js`. `store.js` has three small edits marked `REACT:` (user email, no Admin PIN) |
+| File adapter | `src/store/hcp.ts` | the legacy store reads/writes "hirata_data.json"; here that goes to the repository |
+| Storage | `src/repositories/` | `sharepoint` (8 lists), `sharepoint-json` (one JSON document), `local` (browser) |
+| Sign-in | `src/identity/current-user.ts` | Microsoft account from Power Apps; Admins = users with role Admin, matched by email |
+| Styles | `src/styles/hirata.css` | copy of `css/app.css` (Light and Dark themes) |
+
+## Scripts
+
+- `npm run dev` - local dev server on http://127.0.0.1:5174 (data in this browser)
+- `npm run build` - type check + build into `dist-webpack/` (what `pac code push` uploads)
+- `npm test` - the 47 original rule tests on the copies in `src/legacy/`, then the React tests
+
+## Configuration (`.env`, see `.env.example`)
+
+`VITE_DATA_BACKEND=local|sharepoint|sharepoint-json`, `VITE_SHAREPOINT_LIST_PREFIX` (default `HCP_`),
+`VITE_DEV_USER_NAME` / `VITE_DEV_USER_EMAIL` for local runs.
+
+## Changing the rules
+
+Change `../js/*.js` first (the shared-drive version and its tests), then copy the file into
+`src/legacy/` (keep the `REACT:` edits in `store.js`) and run `npm test`.

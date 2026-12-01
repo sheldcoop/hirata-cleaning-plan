@@ -1,5 +1,5 @@
 /** Small UI kit with the same markup and classes as the original js/ui.js and js/icons.js. */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, createContext, useCallback, useContext, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import "../legacy/icons.js";
 
 const iconFn = () => (window as unknown as { HCP: { icon(name: string, size?: number): SVGElement } }).HCP.icon;
@@ -90,4 +90,22 @@ export function download(name: string, text: string | Blob, type = "text/csv;cha
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ------------------------------------------------------------------ error boundary */
+
+/** A crash in one page shows a message instead of a blank app; the tabs keep working. */
+export class PageErrorBoundary extends Component<{ page: string; children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error(`Hirata: the ${this.props.page} page failed`, error, info.componentStack); }
+  componentDidUpdate(prev: { page: string }) { if (prev.page !== this.props.page && this.state.error) this.setState({ error: null }); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return <div className="center-card"><h2>This page hit a problem</h2>
+      <p>Nothing was saved by the failed step. Reload to try again; if it happens again, tell the Admin what you clicked.</p>
+      <p className="muted mono">{this.state.error.message}</p>
+      <div className="actions"><button type="button" className="btn" onClick={() => window.location.reload()}>Reload</button>
+        <button type="button" className="btn ghost" onClick={() => this.setState({ error: null })}>Try this page again</button></div></div>;
+  }
 }

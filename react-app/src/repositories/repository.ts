@@ -16,7 +16,13 @@ export interface PlanRepository {
    * last load, so the store re-reads and the person tries again on fresh data.
    */
   save(plan: Plan): Promise<void>;
+  /** Earlier versions kept by the storage (JSON mode keeps the last 10), newest first. */
+  versions?(): Promise<PlanVersion[]>;
+  /** One earlier version, to look at or restore. */
+  loadVersion?(revision: number): Promise<Plan | null>;
 }
+
+export interface PlanVersion { revision: number; saved_at: string | null; saved_by: string | null }
 
 export const changedByError = (by?: string | null, at?: string | null) =>
   new Error(`Data was changed by ${by ?? "someone else"} at ${at ?? "an unknown time"}. Please try again.`);

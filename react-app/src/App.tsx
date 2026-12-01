@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Plan, PlanRepository } from "./repositories/repository";
 import { adminFor, findPlanUser, needsAdminSetup, type CurrentUser, type PlanUser } from "./identity/current-user";
 import { attachRepository, hcpConfig, rules, store } from "./store/hcp";
-import { errorText, Icon, ToastHost, useToast } from "./ui/kit";
+import { errorText, Icon, PageErrorBoundary, ToastHost, useToast } from "./ui/kit";
 import { BoardPage } from "./pages/Board";
 import { PmPage } from "./pages/Pm";
 import { MagazinesPage } from "./pages/Magazines";
@@ -33,6 +33,8 @@ export interface PlanApi {
   setDialogOpen(open: boolean): void;
   /** Replaces the whole plan (loading a hirata_data.json); Admins only, asked for confirmation first. */
   replaceAll(next: Plan): Promise<void>;
+  /** Where the plan is stored (Settings uses it for "Restore an earlier version" in JSON mode). */
+  repository: PlanRepository;
 }
 const PlanCtx = createContext<PlanApi | null>(null);
 export const usePlan = () => { const c = useContext(PlanCtx); if (!c) throw new Error("usePlan outside the app"); return c; };
@@ -98,7 +100,7 @@ function Shell({ repository, currentUser }: { appName: string; repository: PlanR
   useEffect(() => { document.documentElement.setAttribute("data-theme", theme); }, [theme]);
 
   const api = useMemo<PlanApi | null>(() => plan ? {
-    plan, user: currentUser,
+    plan, user: currentUser, repository,
     actor: findPlanUser(currentUser, plan) ?? (currentUser.source === "local" ? adminFor(currentUser, plan) : null),
     admin: store().currentAdmin(),
     reload,
@@ -140,7 +142,7 @@ function Shell({ repository, currentUser }: { appName: string; repository: PlanR
         {needsAdminSetup(api.plan) && currentUser.source === "power-apps" ? <div className="card setup-banner" role="status">
           <b>First-time setup.</b> No Admin has an email yet, so everyone signed in counts as Admin. Open Settings → Users, add your email ({currentUser.email}) to your user (role Admin), then add the others with their email.</div> : null}
         {!api.actor ? <div className="card setup-banner" role="status">You are signed in as {currentUser.name} ({currentUser.email}), who is not in the list of people. Ask an Admin to add you with this email in Settings → Users. Until then you can look but not complete or postpone.</div> : null}
-        <Page view={view} />
+        <PageErrorBoundary page={view}><Page view={view} /></PageErrorBoundary>
       </PlanCtx.Provider> : null}
     </main>
   </>;

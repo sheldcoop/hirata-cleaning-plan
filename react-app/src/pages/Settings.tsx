@@ -3,7 +3,8 @@
  * One-off cleaning, General. Changes for Power Apps: users carry their Microsoft email and Admins
  * need no PIN; General has Download / Load the plan as a JSON file (moving from the shared drive).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { PlanVersion } from "../repositories/repository";
 import { usePlan } from "../App";
 import { rules, store } from "../store/hcp";
 import { ConfirmStep, download, errorText, Field, Modal, useToast } from "../ui/kit";
@@ -365,5 +366,33 @@ function GeneralTab(c: Ctx) {
           Add missing standard operators ({S.SEED_OPERATORS.length} names)</button>
       </div>
     </section>
+    <VersionsSection c={c} />
   </>;
+}
+
+/** JSON mode keeps the last 10 saves; an Admin can put one of them back (as a new save). */
+function VersionsSection({ c }: { c: Ctx }) {
+  const { plan, repository, replaceAll } = usePlan();
+  const toast = useToast();
+  const [list, setList] = useState<PlanVersion[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!repository.versions) return;
+    repository.versions().then(setList, (e) => setErr(errorText(e)));
+  }, [repository, plan.revision]);
+  if (!repository.versions || !repository.loadVersion) return null;
+  const older = (list ?? []).filter((v) => v.revision !== plan.revision);
+  return <section className="card">
+    <h3>Earlier versions</h3>
+    <p className="muted">The last 10 saves are kept. Restoring one puts it back as a new save; the current plan stays in this list, so you can undo the restore.</p>
+    {err ? <p className="form-error">{err}</p> : null}
+    {list === null && !err ? <p className="muted">Loading…</p> : null}
+    {list && !older.length ? <p className="muted">No earlier versions yet.</p> : null}
+    {older.length ? <table className="list compact"><thead><tr><th>Revision</th><th>Saved</th><th>By</th><th></th></tr></thead><tbody>
+      {older.map((v) => <tr key={v.revision}><td>{v.revision}</td><td>{String(v.saved_at || "").replace("T", " ").slice(0, 16)}</td><td>{v.saved_by || ""}</td>
+        <td><button type="button" className="btn ghost small" onClick={() => c.setOpen(<ConfirmDialog title={`Restore revision ${v.revision}?`} danger yesLabel="Yes, restore"
+          onClose={c.close} question={`The plan goes back to how it was on ${String(v.saved_at || "").replace("T", " ").slice(0, 16)}. Changes made after that are replaced (they stay in this list).`}
+          onYes={async () => { const old = await repository.loadVersion!(v.revision); if (!old) throw new Error("That version is no longer there."); await replaceAll(old); c.close(); toast(`Revision ${v.revision} restored.`); }} />)}>Restore</button></td></tr>)}
+    </tbody></table> : null}
+  </section>;
 }

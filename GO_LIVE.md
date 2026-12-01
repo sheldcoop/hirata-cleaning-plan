@@ -24,7 +24,7 @@ In `react-app/.env` (copy `react-app/.env.example` the first time):
 | `VITE_DATA_BACKEND=` | Stores the plan as | Good for |
 |---|---|---|
 | `sharepoint` (**recommended**) | 8 lists: people, tools, cleanings, history, … | fast saves, SharePoint views and filters, Power BI |
-| `sharepoint-json` | one JSON document (like `hirata_data.json`) in the list `HCP_Document` | simplest set-up |
+| `sharepoint-json` | one JSON document (like `hirata_data.json`) in the list `HCP_Document` | simplest set-up; keeps the last 10 saves, restorable in Settings → General |
 | `local` | this browser only | trying the app |
 
 ## 2. Create the lists (you, once, ~15 min)

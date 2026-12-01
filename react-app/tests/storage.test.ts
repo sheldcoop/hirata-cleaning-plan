@@ -57,8 +57,8 @@ describe.each(backends)("%s", (_name, make) => {
     const b = repo();
     const stale = await b.load();
     const fresh = await a.load();
-    await a.save({ ...fresh!, revision: fresh!.revision + 1, saved_by: "OP001" });
-    await expect(b.save({ ...stale!, revision: stale!.revision + 1 })).rejects.toThrow(/changed by OP001/);
+    await a.save({ ...fresh!, revision: (fresh!.revision ?? 0) + 1, saved_by: "OP001" });
+    await expect(b.save({ ...stale!, revision: (stale!.revision ?? 0) + 1 })).rejects.toThrow(/changed by OP001/);
   });
 });
 
@@ -96,5 +96,45 @@ describe("SharePoint storage details", () => {
     client.create = create;
     await store().complete(task.id, op.id, "");
     expect((await new SharePointJsonRepository(client, "HCP_Document").load())!.tasks.find((t: { id: string }) => t.id === task.id).status).toBe("completed");
+  });
+});
+
+describe("lists mode reads little when nothing changed", () => {
+  it("re-reading an unchanged plan costs one call; a save by another PC triggers a full read", async () => {
+    const client = new MemoryListClient();
+    let reads = 0;
+    const readAll = client.readAll.bind(client);
+    client.readAll = async (l) => { reads++; return readAll(l); };
+    const repo = new SharePointListsRepository(client);
+    await newPlan(repo);
+    await repo.load(); reads = 0;
+    await repo.load();
+    expect(reads).toBe(1);
+    const other = new SharePointListsRepository(client);
+    const p = (await other.load())!;
+    await other.save({ ...p, revision: (p.revision ?? 0) + 1, saved_by: "OP002" });
+    reads = 0;
+    const fresh = await repo.load();
+    expect(reads).toBe(8);   // meta once + the 7 collections
+    expect(fresh!.saved_by).toBe("OP002");
+  });
+});
+
+describe("JSON mode keeps earlier versions", () => {
+  it("keeps the last 10 complete saves and can load any of them", async () => {
+    const client = new MemoryListClient();
+    const repo = new SharePointJsonRepository(client, "HCP_Document");
+    await newPlan(repo);
+    for (let i = 0; i < 14; i++) {
+      const p = (await repo.load())!;
+      await repo.save({ ...p, revision: (p.revision ?? 0) + 1, saved_by: `save${i}` });
+    }
+    const versions = await repo.versions();
+    expect(versions).toHaveLength(10);
+    expect(versions[0].saved_by).toBe("save13");
+    expect(versions[0].revision).toBeGreaterThan(versions[9].revision);
+    const old = await repo.loadVersion(versions[5].revision);
+    expect(old!.saved_by).toBe(versions[5].saved_by);
+    expect((await repo.load())!.saved_by).toBe("save13");
   });
 });

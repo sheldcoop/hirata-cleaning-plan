@@ -3,7 +3,7 @@
  * PMs done, postpone or move them and set tools down (from / until). Red row = not installed yet;
  * "Down" on every working day a tool is down.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePlan } from "../App";
 import { rules, store } from "../store/hcp";
 import { ConfirmStep, Field, Icon, Modal, useToast } from "../ui/kit";
@@ -122,7 +122,8 @@ function PmTaskPanel({ taskId, moveTo, onClose }: { taskId: string; moveTo?: str
   const [step, setStep] = useState(moveTo && admin && info?.task.status === "open" ? "postpone" : "menu");
   const [f, setF] = useState({ comment: "", date: moveTo || "", reason: "", confirm: false });
   const [msg, setMsg] = useState<string | null>(null);
-  if (!info) { onClose(); void reload(); return null; }
+  useEffect(() => { if (!info) { onClose(); void reload(); } }, [info]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!info) return null;
   const t = info.task, tool = info.tool;
   const done = (text: string, undoToken?: unknown) => {
     onClose(); refresh();

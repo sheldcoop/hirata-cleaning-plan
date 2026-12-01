@@ -46,6 +46,8 @@ export class SharePointListsRepository implements PlanRepository {
   private snaps = new Map<string, Snap>();
   private metaItemId: string | null = null;
   private loadedRevision = 0;
+  /** The plan as last loaded or saved; reused while the revision row says nothing changed. */
+  private cached: Plan | null = null;
   readonly loadWarnings: string[] = [];
 
   constructor(private readonly client: ListClient, private readonly listName: (defaultName: string) => string = (n) => n) {}
@@ -54,10 +56,14 @@ export class SharePointListsRepository implements PlanRepository {
 
   async load(): Promise<Plan | null> {
     this.client.ensureLists(this.lists());
-    this.loadWarnings.length = 0;
-    const [metaItems, ...per] = await Promise.all([this.client.readAll(this.listName(META_LIST)), ...COLLECTIONS.map(([, l]) => this.client.readAll(this.listName(l)))]);
+    // The store reads before every action and every minute: read the small revision row first and
+    // reuse the last plan when nobody saved since (1 SharePoint call instead of 9).
+    const metaItems = await this.client.readAll(this.listName(META_LIST));
     const meta = this.readMeta(metaItems);
-    if (!meta) { this.snaps = new Map(COLLECTIONS.map(([c]) => [c, new Map()])); this.loadedRevision = 0; return null; }
+    if (meta && this.cached && (meta.revision ?? 0) === this.loadedRevision) return this.cached;
+    this.loadWarnings.length = 0;
+    const per = await Promise.all(COLLECTIONS.map(([, l]) => this.client.readAll(this.listName(l))));
+    if (!meta) { this.snaps = new Map(COLLECTIONS.map(([c]) => [c, new Map()])); this.loadedRevision = 0; this.cached = null; return null; }
     const plan: Plan = { ...meta };
     this.snaps = new Map();
     COLLECTIONS.forEach(([c, l], i) => {
@@ -75,12 +81,14 @@ export class SharePointListsRepository implements PlanRepository {
       this.snaps.set(c, snap);
     });
     this.loadedRevision = plan.revision ?? 0;
+    this.cached = plan;
     return plan;
   }
 
   async save(plan: Plan): Promise<void> {
     const cur = this.readMeta(await this.client.readAll(this.listName(META_LIST)));
     if (cur && (cur.revision ?? 0) !== this.loadedRevision) throw changedByError(cur.saved_by, cur.saved_at);
+    this.cached = null;   // if this save fails half way, the next load reads what is really stored
     const writes: Array<() => Promise<unknown>> = [], deletes: Array<() => Promise<unknown>> = [];
     for (const [c, l] of COLLECTIONS) {
       const list = this.listName(l);
@@ -107,6 +115,7 @@ export class SharePointListsRepository implements PlanRepository {
     if (this.metaItemId) await this.client.update(this.listName(META_LIST), this.metaItemId, fields);
     else this.metaItemId = await this.client.create(this.listName(META_LIST), fields);
     this.loadedRevision = plan.revision ?? 0;
+    this.cached = JSON.parse(JSON.stringify(plan));
   }
 
   private readMeta(items: ListItem[]): Plan | null {

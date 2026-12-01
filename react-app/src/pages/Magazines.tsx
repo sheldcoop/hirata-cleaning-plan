@@ -3,7 +3,7 @@
  * flag and a "check due" reminder; a week column; Check / Plan date / Repair done for everyone (the
  * signed-in person), magazines are added or archived by Admins in Settings.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePlan } from "../App";
 import { rules, store } from "../store/hcp";
 import { ConfirmStep, Field, Icon, Modal, useToast } from "../ui/kit";
@@ -119,7 +119,8 @@ function MagPanel({ magId, start, onClose }: { magId: string; start?: string; on
   const due = m ? R.magDue(m, S.magCheckWeeks(), R.today()) : null;
   const [f, setF] = useState({ cart: m?.cart || "", prod: m?.prod_use || "", lot: m?.lot_status || "", where: m?.location || "", cleaned: false, repair: !!m?.needs_repair, comment: "", date: due || "", reason: "", confirm: false });
   const [msg, setMsg] = useState<string | null>(null);
-  if (!m) { onClose(); void reload(); return null; }
+  useEffect(() => { if (!m) { onClose(); void reload(); } }, [m]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!m) return null;
   const events: Any[] = S.magEvents(m.id);
   const p = PILL[m.status];
   const finish = (text: string) => { onClose(); toast(text); refresh(); };

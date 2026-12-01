@@ -802,6 +802,9 @@ window.HCP.store = (function () {
       if (url && !/^https:\/\//i.test(url)) throw err('invalid', 'The Teams webhook URL must start with https://');
       d.settings.teams_webhook_url = url;
       d.settings.theme_default = input.theme_default === 'teal' ? 'teal' : 'white';
+      // REACT: switches for the sections that are hidden for now (PM plan, Magazines)
+      if ('show_pm' in input) d.settings.show_pm = !!input.show_pm;
+      if ('show_magazines' in input) d.settings.show_magazines = !!input.show_magazines;
       return d.settings;
     }, 'admin');
   }

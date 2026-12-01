@@ -19,6 +19,15 @@ import { SettingsPage } from "./pages/Settings";
 const VIEWS: Array<[string, string]> = [["board", "Cleaning"], ["pm", "PM plan"], ["magazines", "Magazines"], ["history", "History"], ["analytics", "Analytics"], ["settings", "Settings"]];
 const REFRESH_MS = 60000;
 
+/** PM plan and Magazines are hidden until an Admin switches them on in Settings → General. */
+export function sections(plan: Plan | null | undefined) {
+  return { pm: !!plan?.settings?.show_pm, magazines: !!plan?.settings?.show_magazines };
+}
+const visibleViews = (plan: Plan | null | undefined) => {
+  const s = sections(plan);
+  return VIEWS.filter(([k]) => (k !== "pm" || s.pm) && (k !== "magazines" || s.magazines));
+};
+
 export interface PlanApi {
   plan: Plan;
   user: CurrentUser;
@@ -122,13 +131,15 @@ function Shell({ repository, currentUser }: { appName: string; repository: PlanR
 
   const toggleTheme = () => { const next = theme === "teal" ? "white" : "teal"; setThemeChoice(next); writeLS(`${hcpConfig().local_prefix}theme`, next); };
   const admin = api?.admin ?? null;
+  // a hidden section's address (e.g. an old #pm bookmark) opens the board
+  const shownView = visibleViews(plan).some(([k]) => k === view) ? view : "board";
 
   return <>
     <header className="topbar">
       <a className="brand" href="#board"><span className="logo"><Icon name="logo" size={26} /></span>
         <span className="brand-text">Hirata Cleaning Plan<span className="brand-sub">Loader tool cleaning</span></span><span className="version">v{hcpConfig().version}-pa</span></a>
       <div className="topbar-right">
-        {plan ? <nav className="nav">{VIEWS.map(([k, l]) => <a key={k} href={`#${k}`} className={view === k ? "active" : ""}>{l}</a>)}</nav> : null}
+        {plan ? <nav className="nav">{visibleViews(plan).map(([k, l]) => <a key={k} href={`#${k}`} className={shownView === k ? "active" : ""}>{l}</a>)}</nav> : null}
         {plan ? <span className="admin-chip" title={currentUser.email}><Icon name="user" size={14} />{admin ? `Admin: ${admin.name}` : api?.actor ? api.actor.name : currentUser.name}</span> : null}
         <button type="button" className="theme-btn" title={`Switch to ${theme === "teal" ? "Light" : "Dark"} theme`} aria-label="Switch theme" onClick={toggleTheme}>
           <Icon name={theme === "teal" ? "sun" : "moon"} size={15} />{theme === "teal" ? " Light" : " Dark"}</button>
@@ -137,12 +148,12 @@ function Shell({ repository, currentUser }: { appName: string; repository: PlanR
     <main id="main">
       {plan === undefined && !error ? <p className="muted">Starting…</p> : null}
       {error ? <div className="center-card"><h2>Hirata Cleaning Plan</h2><p className="form-error">{error}</p><button type="button" className="btn" onClick={() => void reload()}>Try again</button></div> : null}
-      {plan === null && !error ? <FirstRun user={currentUser} onCreated={async () => { await reload(); toast("Plan created: 12 cleaning tools, the PM tools and 35 magazines."); window.location.hash = "#settings"; }} /> : null}
+      {plan === null && !error ? <FirstRun user={currentUser} onCreated={async () => { await reload(); toast("Plan created with the 12 cleaning tools."); window.location.hash = "#settings"; }} /> : null}
       {api ? <PlanCtx.Provider value={api}>
         {needsAdminSetup(api.plan) && currentUser.source === "power-apps" ? <div className="card setup-banner" role="status">
           <b>First-time setup.</b> No Admin has an email yet, so everyone signed in counts as Admin. Open Settings → Users, add your email ({currentUser.email}) to your user (role Admin), then add the others with their email.</div> : null}
         {!api.actor ? <div className="card setup-banner" role="status">You are signed in as {currentUser.name} ({currentUser.email}), who is not in the list of people. Ask an Admin to add you with this email in Settings → Users. Until then you can look but not complete or postpone.</div> : null}
-        <PageErrorBoundary page={view}><Page view={view} /></PageErrorBoundary>
+        <PageErrorBoundary page={shownView}><Page view={shownView} /></PageErrorBoundary>
       </PlanCtx.Provider> : null}
     </main>
   </>;
@@ -171,7 +182,7 @@ function FirstRun({ user, onCreated }: { user: CurrentUser; onCreated: () => Pro
   const [msg, setMsg] = useState<string | null>(null);
   return <div className="center-card">
     <h2>Create a new cleaning plan</h2>
-    <p>There is no plan yet. This creates it with the 12 loader tools, the PM tools, the 35 magazines from the Excel lists, the 6 operators and the first Admin (Khurana).</p>
+    <p>There is no plan yet. This creates it with the 12 loader tools, the 6 operators and the first Admin (Khurana). The PM tools and the 35 magazines are set up too, but stay hidden until an Admin shows them in Settings → General.</p>
     {user.source === "power-apps" ? <p className="muted">You ({user.email}) are linked to the first Admin, so you can manage it right away.</p> : null}
     <p className="muted">If your team already has a plan, the app is connected to the wrong place: ask whoever set it up.</p>
     {msg ? <p className="form-error">{msg}</p> : null}

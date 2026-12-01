@@ -3,7 +3,7 @@
  * back after (rule R17); a repository does that against SharePoint (lists or one JSON document)
  * or this browser (local test mode).
  */
-export type BackendKind = "local" | "sharepoint" | "sharepoint-json";
+export type BackendKind = "local" | "sharepoint" | "sharepoint-json" | "dataverse";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Plan = Record<string, any> & { revision?: number };
 

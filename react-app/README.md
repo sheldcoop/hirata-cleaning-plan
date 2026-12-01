@@ -1,7 +1,7 @@
 # Hirata Cleaning Plan - Power Apps code app
 
 React + TypeScript version of the Hirata Cleaning Plan, built as a Power Apps code app.
-Going live: **`../GO_LIVE.md`**.
+Going live: **`../docs/GO_LIVE.md`**.
 
 ## How it is put together
 
@@ -23,10 +23,11 @@ Going live: **`../GO_LIVE.md`**.
 
 ## Configuration (`.env`, see `.env.example`)
 
-`VITE_DATA_BACKEND=local|sharepoint|sharepoint-json`, `VITE_SHAREPOINT_LIST_PREFIX` (default `HCP_`),
+`VITE_DATA_BACKEND=local|sharepoint|sharepoint-json|dataverse` (dataverse: placeholder, see `../docs/DATAVERSE_MIGRATION.md`), `VITE_SHAREPOINT_LIST_PREFIX` (default `HCP_`),
 `VITE_DEV_USER_NAME` / `VITE_DEV_USER_EMAIL` for local runs.
 
 ## Changing the rules
 
-Change `../js/*.js` first (the shared-drive version and its tests), then copy the file into
-`src/legacy/` (keep the `REACT:` edits in `store.js`) and run `npm test`.
+The rules are the original `rules.js` / `store.js`, copied into `src/legacy/` with a few `REACT:`
+edits in `store.js`. Change them there and run `npm test`: it runs the 47 original rule tests
+(`tests/legacy/`) against these copies, plus the React tests.

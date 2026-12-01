@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import type { PlanVersion } from "../repositories/repository";
-import { usePlan } from "../App";
+import { sections, usePlan } from "../App";
 import { rules, store } from "../store/hcp";
 import { ConfirmStep, download, errorText, Field, Modal, useToast } from "../ui/kit";
 import { ToolPanel, useDialogOpen } from "./Board";
@@ -15,14 +15,18 @@ type Any = any;
 const TABS: Array<[string, string]> = [["tools", "Cleaning tools"], ["pmtools", "PM tools"], ["mags", "Magazines"], ["users", "Users"], ["oneoff", "One-off cleaning"], ["general", "General"]];
 
 export function SettingsPage() {
-  const [tab, setTab] = useState("tools");
+  const { plan } = usePlan();
+  const shown = sections(plan);
+  const tabs = TABS.filter(([k]) => (k !== "pmtools" || shown.pm) && (k !== "mags" || shown.magazines));
+  const [pick, setTab] = useState("tools");
+  const tab = tabs.some(([k]) => k === pick) ? pick : "tools";
   const [showArchived, setShowArchived] = useState(false);
   const [open, setOpen] = useState<React.ReactNode>(null);
   const close = () => setOpen(null);
   const ctx = { showArchived, setShowArchived, setOpen, close };
   return <>
     <h2>Settings</h2>
-    <div className="tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} type="button" className={`tab ${tab === k ? "active" : ""}`} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+    <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} type="button" className={`tab ${tab === k ? "active" : ""}`} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
     <div className="tab-body">
       {tab === "tools" ? <ToolsTab {...ctx} /> : null}
       {tab === "pmtools" ? <PmToolsTab {...ctx} /> : null}
@@ -320,7 +324,19 @@ function GeneralTab(c: Ctx) {
   const [url, setUrl] = useState(plan.settings?.teams_webhook_url || "");
   const [theme, setTheme] = useState(plan.settings?.theme_default === "teal" ? "teal" : "white");
   const [msg, setMsg] = useState<string | null>(null);
+  const shown = sections(plan);
+  const setSection = (key: "show_pm" | "show_magazines", on: boolean) =>
+    S.saveSettings({ teams_webhook_url: plan.settings?.teams_webhook_url || "", theme_default: plan.settings?.theme_default || "white", [key]: on })
+      .then(() => { toast(`${key === "show_pm" ? "PM plan" : "Magazines"} ${on ? "shown" : "hidden"} for everyone.`); refresh(); }, (e: unknown) => toast(errorText(e), "error"));
   return <>
+    <section className="card">
+      <h3>Sections</h3>
+      <p className="muted">For now the app shows only the cleaning plan. Switch a section on to show it to everyone again (its page, its Settings tab and its part in History and Analytics). Nothing is deleted while a section is hidden.</p>
+      <div className="check-row">
+        <label><input type="checkbox" checked={shown.pm} onChange={(e) => setSection("show_pm", e.target.checked)} /> Show the PM plan</label>
+        <label><input type="checkbox" checked={shown.magazines} onChange={(e) => setSection("show_magazines", e.target.checked)} /> Show Magazines</label>
+      </div>
+    </section>
     <section className="card">
       <h3>Teams reminder</h3>
       <p className="muted">Once per working day, the first person who opens the app sends &quot;due today and overdue&quot; to this Teams channel. Create the URL in Teams: channel → Workflows → &quot;Post to a channel when a webhook request is received&quot;. Inside Power Apps this call can be blocked by the company network rules: use &quot;Send test message&quot; to check.</p>

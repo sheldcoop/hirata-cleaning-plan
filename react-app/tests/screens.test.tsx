@@ -30,3 +30,22 @@ describe("sign-in", () => {
     expect(html).toContain("Starting…");
   });
 });
+
+describe("hidden sections", () => {
+  it("PM plan and Magazines are hidden by default and come back with the switches in Settings", async () => {
+    const { sections } = await import("../src/App");
+    attachRepository(new SharePointListsRepository(new MemoryListClient()));
+    const d = await store().createPlan(null);
+    expect(sections(d)).toEqual({ pm: false, magazines: false });
+    const admin = d.users.find((u: { role: string }) => u.role === "admin");
+    store().resumeAdmin(admin.id);
+    await store().saveSettings({ teams_webhook_url: "", theme_default: "white", show_pm: true });
+    expect(sections(store().current())).toEqual({ pm: true, magazines: false });
+    await store().saveSettings({ teams_webhook_url: "", theme_default: "white" });   // other settings saves keep the switches
+    expect(sections(store().current())).toEqual({ pm: true, magazines: false });
+    await store().saveSettings({ teams_webhook_url: "", theme_default: "white", show_pm: false, show_magazines: true });
+    expect(sections(store().current())).toEqual({ pm: false, magazines: true });
+    // the PM tools and magazines are still in the plan while hidden
+    expect(store().current().tools.length).toBeGreaterThan(12);
+  });
+});

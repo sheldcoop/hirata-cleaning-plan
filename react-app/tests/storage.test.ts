@@ -138,3 +138,12 @@ describe("JSON mode keeps earlier versions", () => {
     expect((await repo.load())!.saved_by).toBe("save13");
   });
 });
+
+describe("dataverse placeholder", () => {
+  it("is selectable and says clearly that it is not set up yet", async () => {
+    const { createRepository } = await import("../src/repositories/factory");
+    const repo = createRepository({ appName: "x", backend: "dataverse", devUserName: "", devUserEmail: "", listPrefix: "HCP_" });
+    expect(repo.backend).toBe("dataverse");
+    await expect(repo.load()).rejects.toThrow(/Dataverse is not set up/);
+  });
+});

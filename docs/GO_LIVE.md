@@ -1,7 +1,7 @@
 # Hirata Cleaning Plan in Power Apps - go-live guide
 
 The Power Apps version lives in `react-app/` (branch `power-apps-migration`). The shared-drive
-version (`index.html`, `js/`, `dist/`) stays as it is until the Power Apps version is live.
+version keeps running from the `main` branch (and the share) until the Power Apps version is live.
 Step by step, from an empty SharePoint site to people using it. "You" = the site owner / Admin.
 
 ---
@@ -15,7 +15,7 @@ Step by step, from an empty SharePoint site to people using it. "You" = the site
 | A SharePoint site you own (can be the ABF-Tracker site) | you | Site > ⚙ > Site contents > + New > List is available |
 | On your PC: Node.js, git, pac CLI | you | `node -v`, `git --version`, `pac --version` |
 
-What to send IT: `react-app/IT_REQUIREMENTS.md`.
+What to send IT: `docs/IT_REQUIREMENTS.md`.
 
 ## 1. Choose how the plan is stored
 
@@ -26,6 +26,32 @@ In `react-app/.env` (copy `react-app/.env.example` the first time):
 | `sharepoint` (**recommended**) | 8 lists: people, tools, cleanings, history, … | fast saves, SharePoint views and filters, Power BI |
 | `sharepoint-json` | one JSON document (like `hirata_data.json`) in the list `HCP_Document` | simplest set-up; keeps the last 10 saves, restorable in Settings → General |
 | `local` | this browser only | trying the app |
+| `dataverse` | Dataverse tables | later; prepared, not built yet (`docs/DATAVERSE_MIGRATION.md`) |
+
+You can switch later: Settings → General → **Download the plan (JSON)**, change `.env`, publish,
+then **Load a plan file** (step 5).
+
+### How `sharepoint-json` stores the plan, and its versions
+
+- **One document, split in parts.** The whole plan is one JSON document (the same format as
+  `hirata_data.json`), cut into parts of 60,000 characters. Each part is one item in `HCP_Document`
+  with `doc_rev` (the save number), `part_no` and `content`.
+- **Every save is a new version.** The new version is written completely first, then old ones are
+  tidied up. A save that stops half way is ignored; the app keeps reading the last complete version.
+- **The last 10 versions are kept**; older ones are deleted on the next save.
+- **Restore:** Settings → General → *Earlier versions* lists them (number, date, who). *Restore* puts
+  one back **as a new save**, so the replaced version stays in the list. Admins only.
+- **Two people at once:** if someone saved in between, nothing is overwritten; the person is asked
+  to do it again on the fresh data. Other PCs pick up changes every minute and on window focus.
+- **You never create or edit the JSON by hand.** The app writes it on every save; do not edit
+  `HCP_Document` in SharePoint. The code: `react-app/src/repositories/sharepoint-json-repository.ts`.
+
+### Sections shown for now
+
+Only the cleaning plan is shown: Cleaning, History, Analytics and Settings (Cleaning tools, Users,
+One-off cleaning, General). **PM plan** and **Magazines** are hidden, with their Settings tabs and
+their parts in History and Analytics. Their data is kept (and loaded from `hirata_data.json`).
+An Admin shows them again in Settings → General → *Sections* (applies to everyone, no new build).
 
 ## 2. Create the lists (you, once, ~15 min)
 
@@ -57,7 +83,8 @@ pac code push
 1. Open the Power Apps app. It shows **Create a new cleaning plan**: click it (this also links your
    Microsoft account to the Admin Khurana).
 2. Settings → General → **Load a plan file** → pick `data\hirata_data.json` from the shared drive.
-   This brings over all tools, cleanings, PMs, magazines and the whole history.
+   This brings over all tools, cleanings, PMs, magazines and the whole history (PMs and magazines
+   stay hidden until switched on, see "Sections shown for now").
 3. Settings → Users: add each person's **Microsoft email** (e.g. `name@ats.net`). The email links
    their sign-in to their name; operators no longer pick their name from a list.
 4. Test with a colleague: complete, postpone, undo; two people at once (the second gets

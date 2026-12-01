@@ -3,7 +3,7 @@
  * period, plus the Excel workbook and CSV reports. All figures come from the legacy analytics.js.
  */
 import { useState } from "react";
-import { usePlan } from "../App";
+import { sections, usePlan } from "../App";
 import { analytics, rules, store, xlsx } from "../store/hcp";
 import { download, Icon } from "../ui/kit";
 
@@ -20,7 +20,7 @@ export function AnalyticsPage() {
   const [tab, setTab] = useState("cleaning");
   const r: { from: string; to: string } = preset === "custom" && custom ? custom : A.period(preset === "weeks4" ? "weeks" : preset, R.today());
   const fname = `hirata-${r.from}_to_${r.to}`;
-  void plan;
+
 
   const header = (extra: React.ReactNode, note: string) => <div className="an-head">
     <div><h2>Analytics</h2><p className="muted">{R.longDate(r.from)} – {R.longDate(r.to)}{note ? ` · ${note}` : ""}</p></div>
@@ -28,7 +28,10 @@ export function AnalyticsPage() {
       {preset === "custom" ? <span className="range"><input type="date" value={r.from} onChange={(e) => { setPreset("custom"); setCustom({ from: e.target.value, to: r.to }); }} /> – <input type="date" value={r.to} onChange={(e) => { setPreset("custom"); setCustom({ from: r.from, to: e.target.value }); }} /></span> : null}</div>
     <div className="an-downloads"><button type="button" className="btn" onClick={() => download(`${fname}.xlsx`, S.workbook(r.from, r.to), xlsx().MIME)}><Icon name="download" size={15} /> Excel workbook (.xlsx)</button>{extra}</div>
   </div>;
-  const tabs = <div className="tabs an-tabs" role="tablist">{[["cleaning", "Cleaning"], ["pm", "PM plan"], ["mags", "Magazines"]].map(([k, l]) =>
+  const shown = sections(plan);
+  const tabList = [["cleaning", "Cleaning"], ["pm", "PM plan"], ["mags", "Magazines"]].filter(([k]) => (k !== "pm" || shown.pm) && (k !== "mags" || shown.magazines));
+  if (!tabList.some(([k]) => k === tab)) setTab("cleaning");
+  const tabs = tabList.length < 2 ? null : <div className="tabs an-tabs" role="tablist">{tabList.map(([k, l]) =>
     <button key={k} type="button" className={`tab ${tab === k ? "active" : ""}`} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>;
 
   if (tab === "mags") {

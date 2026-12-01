@@ -1,2 +1,4 @@
-data/*
-!data/.gitkeep
+# OS and editor noise
+.DS_Store
+.claude/
+node_modules/

@@ -1,6 +1,6 @@
 /** History (was js/views/history.js): every action with filters and Export CSV. */
 import { useState } from "react";
-import { usePlan } from "../App";
+import { sections, usePlan } from "../App";
 import { rules, store } from "../store/hcp";
 import { download, Field, Icon } from "../ui/kit";
 
@@ -14,13 +14,15 @@ export function HistoryPage() {
   const R = rules(), S = store();
   const [f, setF] = useState(EMPTY);
   const set = (patch: Partial<typeof EMPTY>) => setF((o) => ({ ...o, ...patch }));
-  const rows: Any[] = S.history(f);
-  const tools = (plan.tools as Any[]).filter((t) => f.type !== "Magazine" && (!f.type || (f.type === "PM") === R.isPm(t)))
+  const shown = sections(plan);
+  const typeShown = (t?: string) => (t !== "PM" || shown.pm) && (t !== "Magazine" || shown.magazines);
+  const rows: Any[] = (S.history(f) as Any[]).filter((r) => typeShown(r.type));
+  const tools = (plan.tools as Any[]).filter((t) => shown.pm || !R.isPm(t)).filter((t) => f.type !== "Magazine" && (!f.type || (f.type === "PM") === R.isPm(t)))
     .slice().sort((a, b) => a.name.localeCompare(b.name) || (R.isPm(a) ? 1 : -1));
   return <>
     <h2>History</h2>
     <div className="filters">
-      <Field label="Type"><select value={f.type} onChange={(e) => set({ type: e.target.value, toolId: "" })}>{[["", "Everything"], ["Cleaning", "Cleaning"], ["PM", "PM"], ["Magazine", "Magazines"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+      <Field label="Type"><select value={f.type} onChange={(e) => set({ type: e.target.value, toolId: "" })}>{[["", "Everything"], ["Cleaning", "Cleaning"], ["PM", "PM"], ["Magazine", "Magazines"]].filter(([v]) => !v || typeShown(v)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
       <Field label="Tool"><select value={f.toolId} onChange={(e) => set({ toolId: e.target.value })}><option value="">All tools</option>
         {tools.map((t) => <option key={t.id} value={t.id}>{t.name}{R.isPm(t) ? " (PM)" : ""}{t.archived ? " (archived)" : ""}</option>)}</select></Field>
       <Field label="Action"><select value={f.action} onChange={(e) => set({ action: e.target.value })}><option value="">All actions</option>

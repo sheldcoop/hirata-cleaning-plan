@@ -10,6 +10,55 @@
   "buildEntryPoint": "index.html",
   "localAppUrl": "http://localhost:5174",
   "logoPath": "Default",
-  "connectionReferences": {},
+  "connectionReferences": {
+    "de00a496-1d35-412b-8d18-b2f751edfe07": {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+      "displayName": "SharePoint",
+      "dataSources": [
+        "hcp_users",
+        "hcp_tools",
+        "hcp_tasks",
+        "hcp_exceptions",
+        "hcp_magazines",
+        "hcp_magevents",
+        "hcp_history",
+        "hcp_meta",
+        "hcp_document"
+      ],
+      "dataSets": {
+        "https://ats.sharepoint.com/sites/Hirata-Cleaning-Plan": {
+          "dataSources": {
+            "hcp_users": {
+              "tableName": "HCP_Users"
+            },
+            "hcp_tools": {
+              "tableName": "HCP_Tools"
+            },
+            "hcp_tasks": {
+              "tableName": "HCP_Tasks"
+            },
+            "hcp_exceptions": {
+              "tableName": "HCP_Exceptions"
+            },
+            "hcp_magazines": {
+              "tableName": "HCP_Magazines"
+            },
+            "hcp_magevents": {
+              "tableName": "HCP_MagEvents"
+            },
+            "hcp_history": {
+              "tableName": "HCP_History"
+            },
+            "hcp_meta": {
+              "tableName": "HCP_Meta"
+            },
+            "hcp_document": {
+              "tableName": "HCP_Document"
+            }
+          }
+        }
+      }
+    }
+  },
   "databaseReferences": {}
 }

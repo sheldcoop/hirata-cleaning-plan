@@ -18,7 +18,7 @@ Going live: **`../docs/GO_LIVE.md`**.
 ## Scripts
 
 - `npm run dev` - local dev server on http://127.0.0.1:5175 (data in this browser)
-- `npm run pa:run` - next to `npm run dev`: runs the app in Power Apps against the real SharePoint (helper port 8081; open the link it prints)
+- `npm run pa:run` - on its own (it starts the dev server itself; do not run `npm run dev` as well): runs the app in Power Apps against the real SharePoint (helper port 8081; open the link it prints)
 - `npm run build` - type check + build into `dist-webpack/` (what `pac code push` uploads)
 - `npm test` - the 47 original rule tests on the copies in `src/legacy/`, then the React tests
 

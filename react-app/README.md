@@ -31,3 +31,23 @@ Going live: **`../docs/GO_LIVE.md`**.
 The rules are the original `rules.js` / `store.js`, copied into `src/legacy/` with a few `REACT:`
 edits in `store.js`. Change them there and run `npm test`: it runs the 47 original rule tests
 (`tests/legacy/`) against these copies, plus the React tests.
+
+## What to change for an environment (and its lists)
+
+Only two files hold environment values:
+
+| File | What is in it | How to change it |
+|---|---|---|
+| `power.config.json` | the Power Platform environment ID and the connected lists | **never by hand**: `npx pa app init` (first time in an environment) and `connect-lists.ps1 -Tool pa` write it (or the same with `pac`) |
+| `.env` (copy of `.env.example`) | how the data is stored (`VITE_DATA_BACKEND`) and the list names | edit it: `local` for testing, `sharepoint-json` or `sharepoint` in Power Apps |
+
+Steps for an environment:
+1. `npx pa auth login` (sign in with your work account).
+2. Only if `power.config.json` has no environment yet, or a different one: rename it, then
+   `npx pa app init -e <environment-id> -n "Hirata Cleaning Plan" -b ./dist-webpack -a http://localhost:5174`.
+   The ID is in make.powerapps.com > gear > Session details.
+3. In `.env` set `VITE_DATA_BACKEND=sharepoint-json` (one JSON document) or `sharepoint` (lists).
+4. Connect the lists: `..\sharepoint\connect-lists.ps1 -Site <site url> -Mode json -Tool pa` (drop `-Mode json` for lists mode).
+5. `npm run build`, then `npx pa app push`.
+
+The list names do not need changing: they are the defaults the SharePoint flow creates; for a test copy next to the real lists, change `VITE_SHAREPOINT_LIST_PREFIX` in `.env`.

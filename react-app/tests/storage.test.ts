@@ -147,3 +147,13 @@ describe("dataverse placeholder", () => {
     await expect(repo.load()).rejects.toThrow(/Dataverse is not set up/);
   });
 });
+
+describe("connected list names", () => {
+  it("finds a list whether the CLI (pac or pa) named it in lower case, with spaces or as written", async () => {
+    const { findSourceName } = await import("../src/repositories/sharepoint/list-client");
+    expect(findSourceName("ABF_RollPairs", { abf_rollpairs: {} })).toBe("abf_rollpairs");
+    expect(findSourceName("ABF_RollPairs", { ABF_RollPairs: {} })).toBe("ABF_RollPairs");
+    expect(findSourceName("ABF_RollPairs", { "abf rollpairs": {} })).toBe("abf rollpairs");
+    expect(findSourceName("ABF_RollPairs", { abf_rolls: {} })).toBeNull();
+  });
+});

@@ -60,7 +60,7 @@ module.exports = {
   devtool: "source-map",
   devServer: {
     host: "127.0.0.1",
-    port: 5174,
+    port: 5175,
     open: false,
     hot: true,
     historyApiFallback: true,

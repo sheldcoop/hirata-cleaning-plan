@@ -17,7 +17,8 @@ Going live: **`../docs/GO_LIVE.md`**.
 
 ## Scripts
 
-- `npm run dev` - local dev server on http://127.0.0.1:5174 (data in this browser)
+- `npm run dev` - local dev server on http://127.0.0.1:5175 (data in this browser)
+- `npm run pa:run` - next to `npm run dev`: runs the app in Power Apps against the real SharePoint (helper port 8081; open the link it prints)
 - `npm run build` - type check + build into `dist-webpack/` (what `pac code push` uploads)
 - `npm test` - the 47 original rule tests on the copies in `src/legacy/`, then the React tests
 
@@ -45,7 +46,7 @@ Steps for an environment:
 1. `npx pa auth login` (sign in with your work account).
 2. `power.config.json` already holds the environment (the same one as the ABF Tracker). Only for a
    different environment: rename it, then
-   `npx pa app init -e <environment-id> -n "Hirata Cleaning Plan" -b ./dist-webpack -a http://localhost:5174`.
+   `npx pa app init -e <environment-id> -n "Hirata Cleaning Plan" -b ./dist-webpack -a http://localhost:5175`.
    The ID is in make.powerapps.com > gear > Session details.
 3. In `.env` set `VITE_DATA_BACKEND=sharepoint-json` (one JSON document) or `sharepoint` (lists).
 4. Connect the lists: `..\sharepoint\connect-lists.ps1 -Site <site url> -Mode json -Tool pa` (drop `-Mode json` for lists mode).

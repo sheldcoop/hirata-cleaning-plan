@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "pa:run": "pa app run --port 8081",
     "dev": "webpack serve --config webpack.config.cjs --mode development",
     "build": "tsc -b && webpack --config webpack.config.cjs --mode production",
     "test": "node tests/legacy-rules.cjs && vitest run"

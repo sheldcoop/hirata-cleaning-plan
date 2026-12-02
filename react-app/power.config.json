@@ -8,7 +8,7 @@
   "description": "Weekly cleaning plan for the Hirata loader tools",
   "buildPath": "./dist-webpack",
   "buildEntryPoint": "index.html",
-  "localAppUrl": "http://localhost:5174",
+  "localAppUrl": "http://localhost:5175",
   "logoPath": "Default",
   "connectionReferences": {
     "de00a496-1d35-412b-8d18-b2f751edfe07": {

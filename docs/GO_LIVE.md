@@ -79,7 +79,7 @@ Microsoft has two command-line tools for code apps. They do the same job and wri
 | Step | `pac` (Power Platform CLI) | `pa` (comes with the app, run with `npx`) |
 |---|---|---|
 | Sign in | `pac auth create --environment <id>` | `npx pa auth login` |
-| First time in an environment | `pac code init --environment <id>` | `npx pa app init -e <id> -n "Hirata Cleaning Plan" -b ./dist-webpack -a http://localhost:5174` (pa refuses while `power.config.json` exists: move the empty one aside first, pa writes a new one) |
+| First time in an environment | `pac code init --environment <id>` | `npx pa app init -e <id> -n "Hirata Cleaning Plan" -b ./dist-webpack -a http://localhost:5174` (`power.config.json` already holds the environment, the same as the ABF Tracker: only needed for a different one; pa refuses while that file exists, so move it aside first) |
 | Connect the lists | `..\sharepoint\connect-lists.ps1 -Site <site url>` | `..\sharepoint\connect-lists.ps1 -Site <site url> -Tool pa` |
 | Publish | `npm run build` then `pac code push` | `npm run build` then `npx pa app push` |
 | Run on your PC against the real SharePoint | `pac code run` (next to `npm run dev`) | `npx pa app run` (next to `npm run dev`) |

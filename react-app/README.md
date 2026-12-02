@@ -43,7 +43,8 @@ Only two files hold environment values:
 
 Steps for an environment:
 1. `npx pa auth login` (sign in with your work account).
-2. Only if `power.config.json` has no environment yet, or a different one: rename it, then
+2. `power.config.json` already holds the environment (the same one as the ABF Tracker). Only for a
+   different environment: rename it, then
    `npx pa app init -e <environment-id> -n "Hirata Cleaning Plan" -b ./dist-webpack -a http://localhost:5174`.
    The ID is in make.powerapps.com > gear > Session details.
 3. In `.env` set `VITE_DATA_BACKEND=sharepoint-json` (one JSON document) or `sharepoint` (lists).
